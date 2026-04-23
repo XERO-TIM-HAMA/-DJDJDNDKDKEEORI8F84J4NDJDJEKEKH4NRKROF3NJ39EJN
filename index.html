@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEM DIHANCURKAN - TOTAL LOSS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body, html {
+            background: #000;
+            color: #f00;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Courier New', Courier, monospace;
+            cursor: none;
+            user-select: none;
+        }
+
+        /* Efek Layar Meleleh */
+        #melt-layer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.5;
+            filter: url(#goo);
+        }
+
+        .jumpscare {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            z-index: 9999;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.1s;
+        }
+
+        .ghost-img {
+            width: 80%;
+            max-width: 600px;
+            filter: invert(1) grayscale(1) contrast(200%);
+        }
+
+        @keyframes shake {
+            0% { transform: translate(3px, 3px); }
+            25% { transform: translate(-3px, -3px); }
+            50% { transform: translate(-5px, 0px); }
+            75% { transform: translate(3px, -2px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .heavy-shake {
+            animation: shake 0.05s infinite;
+        }
+
+        .glitch-bar {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.5);
+            z-index: 500;
+        }
+
+        #threat-msg {
+            font-size: 5vw;
+            font-weight: 900;
+            text-align: center;
+            display: none;
+            color: white;
+            text-shadow: 0 0 20px red;
+        }
+    </style>
+</head>
+<body id="main-body" onclick="initiateDoomsday()">
+
+    <!-- Overlay Awal -->
+    <div id="click-overlay" class="fixed inset-0 z-[10000] bg-black flex items-center justify-center cursor-pointer">
+        <div class="text-center">
+            <h1 class="text-white text-4xl font-black mb-4 animate-bounce">DIAGNOSTIK HARDWARE CRITICAL</h1>
+            <p class="text-red-600 animate-pulse">KLIK UNTUK MEMPERBAIKI KERUSAKAN SEKTOR</p>
+        </div>
+    </div>
+
+    <!-- Layar Utama Chaos -->
+    <div id="chaos-world" class="hidden relative h-full w-full">
+        <canvas id="matrix-canvas" class="absolute inset-0 opacity-20"></canvas>
+        
+        <div class="relative z-10 p-10">
+            <div class="flex justify-between items-start">
+                <div class="space-y-2 border-l-4 border-red-600 pl-4">
+                    <p class="text-2xl font-bold">CORE_VOLTAGE_OVERLOAD: 4.2V</p>
+                    <p class="text-xl">BATERAI: <span class="animate-ping">MELEDAK...</span></p>
+                    <p class="text-sm text-white">Suhu SSD: 104°C</p>
+                </div>
+                <div class="text-right">
+                    <p id="timer" class="text-6xl font-black">00:05</p>
+                    <p class="text-xs uppercase">Detik Menuju Penghancuran Data</p>
+                </div>
+            </div>
+
+            <div id="console-output" class="mt-20 text-sm md:text-lg font-mono space-y-1 overflow-hidden h-64"></div>
+
+            <div id="threat-msg" class="mt-10 uppercase italic">
+                SAYA TELAH MENGAMBIL SEMUA FOTO PRIBADI ANDA.
+            </div>
+        </div>
+    </div>
+
+    <!-- Jumpscare Container -->
+    <div id="jumpscare-box" class="jumpscare">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Skull_and_crossbones.svg/1024px-Skull_and_crossbones.svg.png" class="ghost-img" alt="Warning">
+        <h2 class="absolute bottom-10 text-white text-5xl font-bold">GAME OVER</h2>
+    </div>
+
+    <script>
+        let isStarted = false;
+        let countdown = 5;
+
+        function initiateDoomsday() {
+            if (isStarted) return;
+            isStarted = true;
+
+            // Fullscreen paksa
+            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+
+            document.getElementById('click-overlay').style.display = 'none';
+            document.getElementById('chaos-world').classList.remove('hidden');
+
+            playHellAudio();
+            startMatrix();
+            startTerminal();
+            visualChaos();
+            startCountdown();
+        }
+
+        function playHellAudio() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Suara Sirine Berisik
+            setInterval(() => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = Math.random() > 0.5 ? 'sawtooth' : 'square';
+                osc.frequency.setValueAtTime(Math.random() * 1000 + 100, ctx.currentTime);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.1);
+            }, 50);
+
+            // Suara "White Noise" Konstan
+            const noise = ctx.createOscillator();
+            noise.type = 'sawtooth';
+            noise.frequency.value = 50;
+            const noiseGain = ctx.createGain();
+            noiseGain.gain.value = 0.02;
+            noise.connect(noiseGain);
+            noiseGain.connect(ctx.destination);
+            noise.start();
+        }
+
+        function startTerminal() {
+            const output = document.getElementById('console-output');
+            const logs = [
+                "Akses ke modul kamera... [BERHASIL]",
+                "Mengambil foto dari galeri...",
+                "Mengunggah history browser ke server publik...",
+                "Peringatan: Hardware terlalu panas!",
+                "Menghancurkan driver keyboard...",
+                "Mencoba membakar chip BIOS...",
+                "DATA PRIBADI TERDETEKSI: Mengirim ke 124 host...",
+                "SISTEM CRITICAL: MEMULAI SELF-DESTRUCT",
+                "Menghapus C:/Windows/System32",
+                "SEMUA DATA TELAH DIHANCURKAN."
+            ];
+
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i < logs.length) {
+                    const p = document.createElement('p');
+                    p.textContent = ">>> " + logs[i];
+                    if (i > 5) p.classList.add('text-white', 'bg-red-800');
+                    output.appendChild(p);
+                    i++;
+                } else {
+                    clearInterval(interval);
+                    document.getElementById('threat-msg').style.display = 'block';
+                }
+            }, 600);
+        }
+
+        function visualChaos() {
+            // Shake kencang
+            document.getElementById('main-body').classList.add('heavy-shake');
+
+            // Glitch bars acak
+            setInterval(() => {
+                const bar = document.createElement('div');
+                bar.className = 'glitch-bar';
+                bar.style.top = Math.random() * 100 + 'vh';
+                bar.style.backgroundColor = Math.random() > 0.5 ? 'red' : 'white';
+                document.body.appendChild(bar);
+                setTimeout(() => bar.remove(), 50);
+            }, 30);
+
+            // Flash layar
+            setInterval(() => {
+                document.body.style.backgroundColor = (Math.random() > 0.9) ? '#fff' : '#000';
+            }, 100);
+        }
+
+        function startCountdown() {
+            const timer = document.getElementById('timer');
+            const intv = setInterval(() => {
+                countdown--;
+                timer.textContent = "00:0" + countdown;
+                if (countdown <= 0) {
+                    clearInterval(intv);
+                    showJumpScare();
+                }
+            }, 1000);
+        }
+
+        function showJumpScare() {
+            const box = document.getElementById('jumpscare-box');
+            box.style.transform = "translate(-50%, -50%) scale(1)";
+            
+            // Suara ledakan/noise kencang saat jumpscare
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            osc.type = 'sawtooth';
+            osc.frequency.value = 50;
+            const gain = ctx.createGain();
+            gain.gain.value = 1.0;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            
+            setTimeout(() => {
+                alert("HANYA BERCANDA! 😂 Laptop kamu aman kok.");
+                location.reload();
+            }, 2000);
+        }
+
+        // Matrix Rain Background
+        function startMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            const chars = "010101☠️☢️☣️ERR";
+            const fontSize = 16;
+            const columns = canvas.width / fontSize;
+            const drops = Array(Math.floor(columns)).fill(1);
+
+            function draw() {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#f00";
+                ctx.font = fontSize + "px arial";
+                for (let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }
+            setInterval(draw, 33);
+        }
+
+        // Mencegah Keluar
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        window.onbeforeunload = function() {
+            return "DATA SEDANG DIHAPUS! APAKAH ANDA YAKIN?";
+        };
+    </script>
+</body>
+</html>
